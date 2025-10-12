@@ -2,13 +2,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { menuItems } from '@/constant/menuItems';
 import SubMenu from './SubMenu';
-import LoginModal from './LoginModal';
 import MobileMenu from './MobileMenu';
 import { useRouter } from 'next/navigation';
 
 const MainHeader = () => {
   const [activeDropdown, setActiveDropdown] = useState(null);
-  const [showLoginModal, setShowLoginModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navRef = useRef(null);
 
@@ -41,18 +39,25 @@ const MainHeader = () => {
 
     const route = routingArray.find(r => r.title === title);
     if (route?.path) {
-      router.replace(route.path); // faster navigation
+      router.push(route.path); // Changed from router.replace to router.push
     } else {
       console.warn("No route found for:", title);
     }
   };
 
-
+  // Handle Login button click - navigate to login page
+  const handleLoginClick = () => {
+    setActiveDropdown(null);
+    router.push('/Login'); // Navigate to Login page
+  };
 
   useEffect(() => {
     routingArray.forEach(r => {
       if (r.path) router.prefetch(r.path);
     });
+    // Prefetch auth pages
+    router.prefetch('/Login');
+    router.prefetch('/signUp');
   }, []);
 
   useEffect(() => {
@@ -72,7 +77,7 @@ const MainHeader = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 cursor-pointer" onClick={() => router.push('/')}>
             <h1 className="text-2xl font-bold text-red-600">CompTIA</h1>
           </div>
 
@@ -108,7 +113,6 @@ const MainHeader = () => {
                       items={item.dropdownItems}
                       onItemClick={(dropdownItem) => handleRouting(dropdownItem)}
                     />
-
                   </div>
                 )}
               </div>
@@ -129,10 +133,7 @@ const MainHeader = () => {
             </button>
 
             <button
-              onClick={() => {
-                setShowLoginModal(true);
-                setActiveDropdown(null);
-              }}
+              onClick={handleLoginClick}
               className="text-sm font-medium text-gray-700 hover:text-red-600 px-3 py-2 transition-transform duration-300 transform hover:scale-105 active:scale-95"
             >
               Login
@@ -159,13 +160,8 @@ const MainHeader = () => {
         <MobileMenu 
           menuItems={menuItems}
           onClose={() => setMobileMenuOpen(false)}
-          onLoginClick={() => setShowLoginModal(true)}
+          onLoginClick={handleLoginClick}
         />
-      )}
-
-      {/* Login Modal */}
-      {showLoginModal && (
-        <LoginModal onClose={() => setShowLoginModal(false)} />
       )}
     </header>
   );
