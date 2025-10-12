@@ -175,7 +175,7 @@ export default function SignUpPage() {
               Create Your CompTIA Account
             </h1>
             <p className="text-white/90 text-xs sm:text-sm text-center mt-2">
-              Join the world's leading IT certification community
+              Join the world leading IT certification community
             </p>
           </section>
         </div>
