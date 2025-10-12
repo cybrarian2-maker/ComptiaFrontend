@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
-const CreateAccountModal = ({ onClose, onSwitchToLogin }) => {
+const CreateAccountModal = () => {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -17,12 +19,50 @@ const CreateAccountModal = ({ onClose, onSwitchToLogin }) => {
     agreeToTerms: false
   });
 
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, []);
+  const [errors, setErrors] = useState({});
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    // Area Code validation - should be 1-4 digits
+    if (formData.areaCode && !/^\+?\d{1,4}$/.test(formData.areaCode)) {
+      newErrors.areaCode = 'Area code should be 1-4 digits (e.g., +1, +92)';
+    }
+
+    // Mobile Number validation - should be 10-15 digits
+    if (formData.mobileNumber && !/^\d{10,15}$/.test(formData.mobileNumber)) {
+      newErrors.mobileNumber = 'Mobile number should be 10-15 digits';
+    }
+
+    // Phone Number validation - should be 10-15 digits
+    if (formData.phoneNumber && !/^\d{10,15}$/.test(formData.phoneNumber)) {
+      newErrors.phoneNumber = 'Phone number should be 10-15 digits';
+    }
+
+    // Address validation - minimum 10 characters
+    if (formData.address && formData.address.trim().length < 10) {
+      newErrors.address = 'Address should be at least 10 characters long';
+    }
+
+    // Password validation - minimum 8 characters
+    if (formData.password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
+    }
+
+    // Confirm password validation
+    if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    // Terms agreement validation
+    if (!formData.agreeToTerms) {
+      newErrors.agreeToTerms = 'You must agree to the terms and conditions';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -30,353 +70,395 @@ const CreateAccountModal = ({ onClose, onSwitchToLogin }) => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    
+    // Clear error for this field when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Handle form submission logic here
-    console.log('Form submitted:', formData);
+    
+    if (validateForm()) {
+      console.log('Form submitted:', formData);
+      setShowSuccessModal(true);
+      
+      // Auto close success modal after 3 seconds
+      setTimeout(() => {
+        setShowSuccessModal(false);
+        router.push('/Login');
+      }, 3000);
+    }
+  };
+
+  const handleClear = () => {
+    setFormData({
+      firstName: '',
+      lastName: '',
+      username: '',
+      email: '',
+      areaCode: '',
+      mobileNumber: '',
+      phoneNumber: '',
+      address: '',
+      password: '',
+      confirmPassword: '',
+      image: '',
+      agreeToTerms: false
+    });
+    setErrors({});
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] bg-black bg-opacity-50">
-      {/* Full Page Modal Content */}
-      <div className="min-h-screen bg-white flex flex-col">
-        {/* Header */}
-        <div className="bg-red-600 text-white p-3 sm:p-2 lg:p-4 text-center flex-shrink-0">
-          <h3 className="text-lg sm:text-xl lg:text-2xl font-bold">Create CompTIA Account</h3>
-          <p className="text-red-100 mt-1 text-xs sm:text-sm lg:text-base">Join the world's leading IT certification community</p>
-        </div>
-        
-        {/* Form Content */}
-        <div className="flex-1 p-2 sm:p-3 lg:p-4 xl:p-6 max-w-7xl mx-auto w-full overflow-y-auto">
-        
-        <form className="space-y-3 sm:space-y-3 lg:space-y-4" onSubmit={handleSubmit}>
-          {/* Top Row: Personal Information + Profile Picture */}
-          <div className="flex flex-col lg:flex-row gap-3 lg:gap-4 items-start">
-            {/* Personal Information Section */}
-            <div className="bg-gray-50 p-2 sm:p-3 lg:p-4 rounded-lg flex-1 w-full">
-              <h4 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-2">Personal Information</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    First Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                    placeholder="Enter your first name"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Last Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                    placeholder="Enter your last name"
-                  />
-                </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md mx-4 transform transition-all">
+            <div className="text-center">
+              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
               </div>
-            </div>
-
-            {/* Profile Image Section */}
-            <div className="flex flex-col items-center w-full lg:w-auto">
-              <label className="block text-xs sm:text-sm font-semibold text-gray-800 mb-1">
-                Profile Picture
-              </label>
-              
-              <div className="relative">
-                {/* Circular Image Container */}
-                <div className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full border-2 border-red-500 bg-red-50 flex items-center justify-center cursor-pointer hover:bg-red-100 transition-colors duration-200 shadow-sm">
-                  {formData.image ? (
-                    <img
-                      src={formData.image}
-                      alt="Profile preview"
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <svg
-                      className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-red-600"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  )}
-                </div>
-                
-                {/* Hidden File Input */}
-                <input
-                  type="file"
-                  name="image"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (file) {
-                      // Create preview URL
-                      const reader = new FileReader();
-                      reader.onload = (e) => {
-                        setFormData(prev => ({ ...prev, image: e.target.result }));
-                      };
-                      reader.readAsDataURL(file);
-                    }
-                  }}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                
-                {/* Upload Icon Overlay */}
-                <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 bg-red-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                  <svg
-                    className="w-2 h-2 sm:w-2.5 sm:h-2.5 lg:w-3 lg:h-3 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                </div>
-              </div>
-              
-              <p className="text-xs text-gray-500 mt-0.5 text-center">
-                Click to upload (optional)
-              </p>
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">Account Created Successfully!</h2>
+              <p className="text-gray-600 mb-4">Welcome to CompTIA community. Redirecting to login...</p>
+              <div className="w-16 h-1 bg-[#C8272E] rounded-full mx-auto"></div>
             </div>
           </div>
+        </div>
+      )}
 
-          {/* Second Row: Account Information + Contact Information */}
-          <div className="flex flex-col xl:flex-row gap-3 lg:gap-4">
-            {/* Account Information Section */}
-            <div className="bg-gray-50 p-2 sm:p-3 lg:p-4 rounded-lg flex-1">
-              <h4 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-2">Account Information</h4>
-              <div className="space-y-2 sm:space-y-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Username <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="username"
-                    value={formData.username}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                    placeholder="Choose a unique username"
-                  />
+      {/* Header Section */}
+      <div className="py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center">
+          <section className="inline-block px-6 py-4 rounded-full shadow-md" style={{ backgroundColor: '#C8272E' }}>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white text-center">
+              Create Your CompTIA Account
+            </h1>
+            <p className="text-white/90 text-xs sm:text-sm text-center mt-2">
+              Join the world's leading IT certification community
+            </p>
+          </section>
+        </div>
+      </div>
+
+      {/* Form Container - Scrollable */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+          <form className="p-6 lg:p-10" onSubmit={handleSubmit}>
+            
+            {/* Personal Info + Profile Picture Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-8 mb-8">
+              
+              {/* Personal Information */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 pb-3 border-b-2" style={{ borderColor: '#C8272E' }}>
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#C8272E' }}>
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-800">Personal Information</h2>
                 </div>
                 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                    placeholder="Enter your email address"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Contact Information Section */}
-            <div className="bg-gray-50 p-2 sm:p-3 lg:p-4 rounded-lg flex-1">
-              <h4 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-2">Contact Information</h4>
-              <div className="space-y-2 sm:space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Area Code
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      First Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="areaCode"
-                      value={formData.areaCode}
+                      name="firstName"
+                      value={formData.firstName}
                       onChange={handleInputChange}
-                      className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                      placeholder="Area code"
-                      maxLength="10"
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none text-gray-900 transition-colors"
+                      placeholder="Enter first name"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Mobile
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Last Name <span className="text-red-500">*</span>
                     </label>
                     <input
-                      type="tel"
-                      name="mobileNumber"
-                      value={formData.mobileNumber}
+                      type="text"
+                      name="lastName"
+                      value={formData.lastName}
                       onChange={handleInputChange}
-                      className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                      placeholder="Mobile"
-                      maxLength="50"
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none text-gray-900 transition-colors"
+                      placeholder="Enter last name"
                     />
                   </div>
+                </div>
+              </div>
 
+              {/* Profile Picture */}
+              <div className="flex flex-col items-center justify-center">
+                <label className="text-sm font-semibold text-gray-700 mb-3">Profile Picture</label>
+                <div className="relative group">
+                  <div className="w-32 h-32 rounded-full border-4 flex items-center justify-center cursor-pointer transition-all duration-300 shadow-lg group-hover:shadow-xl" 
+                       style={{ borderColor: '#C8272E', backgroundColor: formData.image ? 'transparent' : 'rgba(200, 39, 46, 0.1)' }}>
+                    {formData.image ? (
+                      <img src={formData.image} alt="Profile" className="w-full h-full rounded-full object-cover" />
+                    ) : (
+                      <svg className="w-16 h-16 text-[#C8272E]" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </div>
+                  
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => setFormData(prev => ({ ...prev, image: e.target.result }));
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                  
+                  <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-[#C8272E] rounded-full flex items-center justify-center border-4 border-white shadow-lg cursor-pointer">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500 mt-3">Click to upload</p>
+              </div>
+            </div>
+
+            {/* Account & Contact Info Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+              
+              {/* Account Information */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 pb-3 border-b-2 border-[#C8272E]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#C8272E]">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-800">Account Information</h2>
+                </div>
+                
+                <div className="space-y-5">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Phone
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Username <span className="text-red-500">*</span>
                     </label>
                     <input
-                      type="tel"
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
+                      type="text"
+                      name="username"
+                      value={formData.username}
                       onChange={handleInputChange}
-                      className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                      placeholder="Phone"
-                      maxLength="50"
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none text-gray-900"
+                      placeholder="Choose unique username"
                     />
                   </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none text-gray-900"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 pb-3 border-b-2 border-[#C8272E]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#C8272E]">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-800">Contact Details</h2>
+                </div>
+                
+                <div className="space-y-5">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Area Code</label>
+                      <input
+                        type="text"
+                        name="areaCode"
+                        value={formData.areaCode}
+                        onChange={handleInputChange}
+                        className={`w-full px-3 py-3 border-2 rounded-lg focus:outline-none text-gray-900 ${errors.areaCode ? 'border-red-500' : 'border-gray-200'}`}
+                        placeholder="+1"
+                        maxLength="5"
+                      />
+                      {errors.areaCode && <p className="text-xs text-red-500 mt-1">{errors.areaCode}</p>}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Mobile</label>
+                      <input
+                        type="tel"
+                        name="mobileNumber"
+                        value={formData.mobileNumber}
+                        onChange={handleInputChange}
+                        className={`w-full px-3 py-3 border-2 rounded-lg focus:outline-none text-gray-900 ${errors.mobileNumber ? 'border-red-500' : 'border-gray-200'}`}
+                        placeholder="Mobile"
+                        maxLength="15"
+                      />
+                      {errors.mobileNumber && <p className="text-xs text-red-500 mt-1">{errors.mobileNumber}</p>}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Phone</label>
+                      <input
+                        type="tel"
+                        name="phoneNumber"
+                        value={formData.phoneNumber}
+                        onChange={handleInputChange}
+                        className={`w-full px-3 py-3 border-2 rounded-lg focus:outline-none text-gray-900 ${errors.phoneNumber ? 'border-red-500' : 'border-gray-200'}`}
+                        placeholder="Phone"
+                        maxLength="15"
+                      />
+                      {errors.phoneNumber && <p className="text-xs text-red-500 mt-1">{errors.phoneNumber}</p>}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                    <textarea
+                      name="address"
+                      value={formData.address}
+                      onChange={handleInputChange}
+                      rows="3"
+                      className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none text-gray-900 resize-none ${errors.address ? 'border-red-500' : 'border-gray-200'}`}
+                      placeholder="Enter your full address (min 10 characters)"
+                    />
+                    {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address}</p>}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Security Section */}
+            <div className="space-y-6 mb-8">
+              <div className="flex items-center gap-3 pb-3 border-b-2 border-[#C8272E]">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#C8272E]">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <h2 className="text-xl font-bold text-gray-800">Security</h2>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Password <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    required
+                    className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none text-gray-900 ${errors.password ? 'border-red-500' : 'border-gray-200'}`}
+                    placeholder="Create password"
+                  />
+                  {errors.password ? (
+                    <p className="text-xs text-red-500 mt-2">{errors.password}</p>
+                  ) : (
+                    <p className="text-xs text-gray-500 mt-2">Minimum 8 characters</p>
+                  )}
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Address
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Confirm Password <span className="text-red-500">*</span>
                   </label>
-                  <textarea
-                    name="address"
-                    value={formData.address}
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
                     onChange={handleInputChange}
-                    rows="2"
-                    className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                    placeholder="Enter your address"
+                    required
+                    className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none text-gray-900 ${errors.confirmPassword ? 'border-red-500' : 'border-gray-200'}`}
+                    placeholder="Confirm password"
                   />
+                  {errors.confirmPassword && <p className="text-xs text-red-500 mt-2">{errors.confirmPassword}</p>}
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
+                <input
+                  id="terms"
+                  name="agreeToTerms"
+                  type="checkbox"
+                  checked={formData.agreeToTerms}
+                  onChange={handleInputChange}
+                  required
+                  className="mt-1 h-5 w-5 border-gray-300 rounded focus:ring-2 accent-[#C8272E]"
+                />
+                <div>
+                  <label htmlFor="terms" className="text-sm text-gray-700">
+                    I agree to the <a href="#" className="font-semibold hover:underline text-[#C8272E]">Terms of Service</a> and <a href="#" className="font-semibold hover:underline text-[#C8272E]">Privacy Policy</a> <span className="text-red-500">*</span>
+                  </label>
+                  {errors.agreeToTerms && <p className="text-xs text-red-500 mt-1">{errors.agreeToTerms}</p>}
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Third Row: Security Section */}
-          <div className="bg-gray-50 p-2 sm:p-3 lg:p-4 rounded-lg">
-            <h4 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-2">Security</h4>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Password <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                  placeholder="Create a password"
-                />
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Password must be at least 8 characters long
-                </p>
-              </div>
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <button
+                type="submit"
+                className="flex-1 py-4 px-6 bg-[#C8272E] rounded-lg text-white font-semibold text-lg transition-all duration-200 hover:shadow-lg transform hover:-translate-y-0.5 hover:bg-[#a01f25]"
+              >
+                Create Account
+              </button>
               
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Confirm Password <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm text-black"
-                  placeholder="Confirm your password"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={handleClear}
+                className="flex-1 py-4 px-6 bg-gray-100 border-2 border-gray-300 text-gray-700 rounded-lg font-semibold text-lg hover:bg-gray-200 transition-colors"
+              >
+                Clear Form
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="flex-1 py-4 px-6 bg-gray-600 text-white rounded-lg font-semibold text-lg hover:bg-gray-700 transition-colors"
+              >
+                Go Back
+              </button>
             </div>
-            
-            {/* Terms Agreement */}
-            <div className="mt-3 flex items-start">
-              <input
-                id="agree-to-terms"
-                name="agreeToTerms"
-                type="checkbox"
-                checked={formData.agreeToTerms}
-                onChange={handleInputChange}
-                required
-                className="h-3 w-3 sm:h-4 sm:w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded mt-1"
-              />
-              <label htmlFor="agree-to-terms" className="ml-2 block text-xs text-gray-700">
-                I agree to the <a href="#" className="text-red-600 hover:text-red-500 font-medium">Terms of Service</a> and <a href="#" className="text-red-600 hover:text-red-500 font-medium">Privacy Policy</a> <span className="text-red-500">*</span>
-              </label>
-            </div>
-          </div>
+          </form>
           
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2 sm:pt-3">
-            <button
-              type="submit"
-              className="flex-1 bg-red-600 text-white py-2 sm:py-3 px-3 sm:px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 font-semibold text-sm sm:text-base transition-colors duration-200"
-            >
-              Create Account
-            </button>
-            
-            <button
-              type="button"
-              onClick={() => {
-                // Clear form fields
-                setFormData({
-                  firstName: '',
-                  lastName: '',
-                  username: '',
-                  email: '',
-                  areaCode: '',
-                  mobileNumber: '',
-                  phoneNumber: '',
-                  address: '',
-                  password: '',
-                  confirmPassword: '',
-                  image: '',
-                  agreeToTerms: false
-                });
-              }}
-              className="flex-1 bg-white border border-gray-300 text-gray-700 py-2 sm:py-3 px-3 sm:px-4 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 font-semibold text-sm sm:text-base transition-colors duration-200"
-            >
-              Clear Form
-            </button>
-            
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-gray-500 text-white py-2 sm:py-3 px-3 sm:px-4 rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 font-semibold text-sm sm:text-base transition-colors duration-200"
-            >
-              Close
-            </button>
+          {/* Footer */}
+          <div className="px-6 lg:px-10 pb-8 text-center">
+            <p className="text-gray-600">
+              Already have an account?{' '}
+              <button 
+                onClick={() => router.push('/Login')}
+                className="font-bold hover:underline text-[#C8272E]"
+              >
+                Sign in here
+              </button>
+            </p>
           </div>
-        </form>
-        
-        <div className="mt-2 sm:mt-3 text-center pb-6">
-          <p className="text-gray-600 text-xs sm:text-sm">
-            Already have an account? 
-            <button onClick={onSwitchToLogin} className="text-red-600 hover:text-red-500 font-semibold ml-1">
-              Sign in here
-            </button>
-          </p>
-        </div>
         </div>
       </div>
     </div>

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -12,11 +14,32 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
     };
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle password reset logic here
-    console.log('Password reset requested for:', email);
-    setIsSubmitted(true);
+    
+    if (!email) {
+      setError('Please enter your email address');
+      return;
+    }
+
+    if (!/\S+@\S+\.\S+/.test(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      // Simulate API call
+      console.log('Password reset requested for:', email);
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setIsSubmitted(true);
+    } catch (error) {
+      setError('Failed to send reset link. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleBackToLogin = () => {
@@ -61,7 +84,10 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
             <p className="text-sm text-gray-500 mt-4">
               Didn't receive the email? Check your spam folder or{' '}
               <button 
-                onClick={() => setIsSubmitted(false)}
+                onClick={() => {
+                  setIsSubmitted(false);
+                  setEmail('');
+                }}
                 className="text-red-600 hover:text-red-500"
               >
                 try again
@@ -83,6 +109,12 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
           Enter your email address and we'll send you a link to reset your password.
         </p>
         
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded text-sm">
+            {error}
+          </div>
+        )}
+        
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -91,9 +123,13 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError('');
+              }}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
+              disabled={isLoading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               placeholder="Enter your email address"
             />
           </div>
@@ -101,18 +137,20 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
           <div className="flex space-x-4">
             <button
               type="submit"
-              className="w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+              disabled={isLoading}
+              className="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:bg-red-400 disabled:cursor-not-allowed"
             >
-              Send Reset Link
+              {isLoading ? 'Sending...' : 'Send Reset Link'}
             </button>
             
             <button
               type="button"
               onClick={() => {
-                // Clear email field
                 setEmail('');
+                setError('');
               }}
-              className="w-full bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+              disabled={isLoading}
+              className="flex-1 bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               Clear
             </button>
@@ -120,7 +158,8 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
             <button
               type="button"
               onClick={onClose}
-              className="w-full bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+              disabled={isLoading}
+              className="flex-1 bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
               Close
             </button>
@@ -128,7 +167,15 @@ const ForgotPasswordModal = ({ onClose, onSwitchToLogin }) => {
         </form>
         
         <div className="mt-6 text-center text-sm text-gray-500">
-          <p>Remember your password? <button onClick={onSwitchToLogin} className="text-red-600 hover:text-red-500">Sign in</button></p>
+          <p>Remember your password? 
+            <button 
+              onClick={onSwitchToLogin} 
+              disabled={isLoading}
+              className="text-red-600 hover:text-red-500 ml-1 disabled:text-gray-400 disabled:cursor-not-allowed"
+            >
+              Sign in
+            </button>
+          </p>
         </div>
       </div>
     </div>
