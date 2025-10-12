@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Check Your Email</h1>
           
           <p className="text-gray-600 mb-6">
-            We've sent a password reset link to <span className="font-medium text-gray-900">{email}</span>. 
+            We have sent a password reset link to <span className="font-medium text-gray-900">{email}</span>. 
             Please check your email and follow the instructions to reset your password.
           </p>
           
