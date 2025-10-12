@@ -74,7 +74,7 @@ export default function ForgotPasswordPage() {
           </div>
           
           <p className="text-sm text-gray-500 mt-6">
-            Didn't receive the email? Check your spam folder or contact support.
+            Didn&apos;t receive the email? Check your spam folder or contact support.
           </p>
         </div>
       </div>
@@ -125,16 +125,16 @@ export default function ForgotPasswordPage() {
         </form>
         
         <div className="mt-8 text-center">
-          <p className="text-gray-600 text-sm">
-            Remember your password?{' '}
-            <button 
-              onClick={() => router.push('/login')}
-              className="text-red-600 hover:text-red-500 font-semibold"
-              disabled={isLoading}
-            >
-              Back to Login
-            </button>
-          </p>
+         <p className="text-gray-600 text-sm">
+          Remember your password?{' '}
+          <button 
+            onClick={() => router.push('/login')}
+            className="text-red-600 hover:text-red-500 font-semibold"
+            disabled={isLoading}
+          >
+            Back to Login
+          </button>
+        </p>
         </div>
       </div>
     </div>
